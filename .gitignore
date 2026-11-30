@@ -1,0 +1,35 @@
+# ---- dependencies ----
+**/node_modules/
+
+# ---- secrets / local environment (NEVER commit) ----
+.env
+**/.env
+*.token
+*.secret
+
+# ---- local-only working files (contain tokens / PII / internal notes) ----
+scripts_used.txt
+REPORT_PROMPT.md
+
+# ---- network captures ----
+*.har
+
+# ---- Playwright outputs ----
+**/playwright-report/
+**/test-results/
+**/blob-report/
+
+# ---- LaTeX build artifacts ----
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+*.bbl
+*.blg
+
+# ---- OS / editor ----
+.DS_Store
+*.swp

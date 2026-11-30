@@ -1,0 +1,14 @@
+{
+  "name": "st-project-automation",
+  "version": "1.0.0",
+  "description": "Playwright automated tests for the CSE731 security assessment (VALP + FoodComm)",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.1",
+    "dotenv": "^16.4.7"
+  }
+}
