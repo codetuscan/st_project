@@ -1,0 +1,244 @@
+{
+  "info": {
+    "name": "CSE731 Security Testing - VALP & FoodComm",
+    "description": "Requests used to assess VALP (certificate portal) and FoodComm (mess management) for broken access control and input validation. All tokens/IDs are collection variables — fill them in a local environment before sending. No secrets are stored in this file.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "valp_base", "value": "https://valpapi.iiitb.net/api" },
+    { "key": "valp_origin", "value": "https://valp.iiitb.net" },
+    { "key": "valp_token", "value": "" },
+    { "key": "valp_document_id", "value": "" },
+    { "key": "valp_target_document_id", "value": "" },
+    { "key": "valp_target_user_id", "value": "" },
+    { "key": "valp_certificate_id", "value": "" },
+    { "key": "valp_student_id", "value": "" },
+    { "key": "valp_program_id", "value": "" },
+    { "key": "valp_registration_id", "value": "" },
+    { "key": "foodcomm_base", "value": "https://foodcommittee.iiitb.ac.in/api" },
+    { "key": "foodcomm_token", "value": "" },
+    { "key": "foodcomm_meal_id", "value": "" },
+    { "key": "foodcomm_item_id", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "VALP",
+      "item": [
+        {
+          "name": "Student - GET_ALL",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{valp_token}}" },
+              { "key": "Origin", "value": "{{valp_origin}}" }
+            ],
+            "url": {
+              "raw": "{{valp_base}}/student?queryId=GET_ALL",
+              "host": ["{{valp_base}}"],
+              "path": ["student"],
+              "query": [{ "key": "queryId", "value": "GET_ALL" }]
+            }
+          }
+        },
+        {
+          "name": "Certificate - GET_ALL",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{valp_token}}" },
+              { "key": "Origin", "value": "{{valp_origin}}" }
+            ],
+            "url": {
+              "raw": "{{valp_base}}/certificate?queryId=GET_ALL",
+              "host": ["{{valp_base}}"],
+              "path": ["certificate"],
+              "query": [{ "key": "queryId", "value": "GET_ALL" }]
+            }
+          }
+        },
+        {
+          "name": "Certificate - GET_DOCUMENT (own)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{valp_token}}" },
+              { "key": "Origin", "value": "{{valp_origin}}" }
+            ],
+            "url": {
+              "raw": "{{valp_base}}/certificate?document_id={{valp_document_id}}&queryId=GET_DOCUMENT&dmsRole=student&user_id={{valp_target_user_id}}",
+              "host": ["{{valp_base}}"],
+              "path": ["certificate"],
+              "query": [
+                { "key": "document_id", "value": "{{valp_document_id}}" },
+                { "key": "queryId", "value": "GET_DOCUMENT" },
+                { "key": "dmsRole", "value": "student" },
+                { "key": "user_id", "value": "{{valp_target_user_id}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Certificate - GET_DOCUMENT (cross-account, dmsRole=admin) [V1]",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{valp_token}}" },
+              { "key": "Origin", "value": "{{valp_origin}}" }
+            ],
+            "url": {
+              "raw": "{{valp_base}}/certificate?document_id={{valp_target_document_id}}&queryId=GET_DOCUMENT&dmsRole=admin&user_id={{valp_target_user_id}}",
+              "host": ["{{valp_base}}"],
+              "path": ["certificate"],
+              "query": [
+                { "key": "document_id", "value": "{{valp_target_document_id}}" },
+                { "key": "queryId", "value": "GET_DOCUMENT" },
+                { "key": "dmsRole", "value": "admin" },
+                { "key": "user_id", "value": "{{valp_target_user_id}}" }
+              ]
+            },
+            "description": "Secure expectation: 401/403 (another account's document denied to a student token). Finding V1 if this returns 200."
+          }
+        },
+        {
+          "name": "Certificate - MODIFY (another record) [V2, not run via collection runner]",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{valp_token}}" }
+            ],
+            "url": {
+              "raw": "{{valp_base}}/certificate",
+              "host": ["{{valp_base}}"],
+              "path": ["certificate"]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "resource", "value": "{{valp_certificate_modify_resource_base64}}", "type": "text", "description": "Base64 of {id, student_id, course_name, course_duration, course_mode, platform, course_completion_date, upload_certificate}" },
+                { "key": "action", "value": "MODIFY", "type": "text" }
+              ]
+            },
+            "description": "State-changing. Not included in any automated run (collection runner skips folders marked destructive). Build the base64 'resource' value manually before sending."
+          }
+        },
+        {
+          "name": "Program Registration - GET_ALL",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{valp_token}}" },
+              { "key": "Origin", "value": "{{valp_origin}}" }
+            ],
+            "url": {
+              "raw": "{{valp_base}}/program_registration?queryId=GET_ALL",
+              "host": ["{{valp_base}}"],
+              "path": ["program_registration"],
+              "query": [{ "key": "queryId", "value": "GET_ALL" }]
+            }
+          }
+        },
+        {
+          "name": "Program Registration - Register [state-changing, not run]",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{valp_token}}" },
+              { "key": "Origin", "value": "{{valp_origin}}" }
+            ],
+            "url": {
+              "raw": "{{valp_base}}/program_registration",
+              "host": ["{{valp_base}}"],
+              "path": ["program_registration"]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "resource", "value": "{{valp_registration_resource_base64}}", "type": "text", "description": "Base64 of {program_id, student_id}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Program Registration - Drop [state-changing, not run]",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{valp_token}}" },
+              { "key": "Origin", "value": "{{valp_origin}}" }
+            ],
+            "url": {
+              "raw": "{{valp_base}}/program_registration",
+              "host": ["{{valp_base}}"],
+              "path": ["program_registration"]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "resource", "value": "{{valp_drop_resource_base64}}", "type": "text", "description": "Base64 of {id: <registration_id>}" },
+                { "key": "action", "value": "DELETE", "type": "text" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "FoodComm",
+      "item": [
+        {
+          "name": "Menu - GET (functional)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{foodcomm_token}}" }
+            ],
+            "url": {
+              "raw": "{{foodcomm_base}}/user/menu",
+              "host": ["{{foodcomm_base}}"],
+              "path": ["user", "menu"]
+            }
+          }
+        },
+        {
+          "name": "Rating - PUT valid (1-5)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{foodcomm_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{foodcomm_base}}/user/rating/{{foodcomm_meal_id}}",
+              "host": ["{{foodcomm_base}}"],
+              "path": ["user", "rating", "{{foodcomm_meal_id}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Rating\": [ { \"itemId\": \"{{foodcomm_item_id}}\", \"rating\": 5 } ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Rating - PUT out-of-range (1000000) [F1, write test]",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{foodcomm_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{foodcomm_base}}/user/rating/{{foodcomm_meal_id}}",
+              "host": ["{{foodcomm_base}}"],
+              "path": ["user", "rating", "{{foodcomm_meal_id}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"Rating\": [ { \"itemId\": \"{{foodcomm_item_id}}\", \"rating\": 1000000 } ]\n}"
+            },
+            "description": "Secure expectation: 400 (rating out of 1-5 range rejected). Finding F1 if this returns 200. Target an inert item before running."
+          }
+        }
+      ]
+    }
+  ]
+}

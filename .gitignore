@@ -6,6 +6,8 @@
 **/.env
 *.token
 *.secret
+postman/local.postman_environment.json
+main.*.js
 
 # ---- local-only working files (contain tokens / PII / internal notes) ----
 scripts_used.txt

@@ -40,15 +40,18 @@
 \newcommand{\sev}[1]{\textbf{\textcolor{danger}{#1}}}
 \newcommand{\todo}[1]{{\color{danger}[TODO: #1]}}
 
-% \evidence{figures/E1.png}{caption} -- places the image INLINE, exactly where the
-% command appears (no floating), so it stays next to its finding. Shows a red
-% placeholder box until the file is added. Put image files in a figures/ folder.
-\newcommand{\evidence}[2]{%
+% \evidence[width]{figures/E1.png}{caption} -- places the image INLINE, exactly
+% where the command appears (no floating), so it stays next to its finding.
+% The optional [width] sets this image's own size as a fraction of \linewidth
+% (default 0.85) -- e.g. \evidence[0.5]{figures/E1.png}{...} for a half-width
+% image, \evidence[1]{...}{...} for full width. Shows a red placeholder box
+% until the file is added. Put image files in a figures/ folder.
+\newcommand{\evidence}[3][0.85]{%
   \par\medskip
   \begin{center}
-  \IfFileExists{#1}{\includegraphics[width=0.85\linewidth]{#1}}%
-  {\fbox{\parbox[c][2.6cm][c]{0.80\linewidth}{\centering\ttfamily\color{danger}[attach image: #1]}}}\\[3pt]
-  {\footnotesize\itshape #2}
+  \IfFileExists{#2}{\includegraphics[width=#1\linewidth]{#2}}%
+  {\fbox{\parbox[c][2.6cm][c]{#1\linewidth}{\centering\ttfamily\color{danger}[attach image: #2]}}}\\[3pt]
+  {\footnotesize\itshape #3}
   \end{center}
   \par\medskip}
 
@@ -272,6 +275,36 @@ check on every read and write; and scope listing endpoints to the caller's own r
 genuinely privileged roles).
 
 %==================================================================
+\subsection{Program registration endpoint (\texttt{program\_registration})}
+\noindent\textit{Technique: observed API contract (reconstructed from the SPA bundle) and one
+negative-path request.}\\[2pt]
+The course-registration resource follows the same generic VALP pattern and exposes three
+operations, all authenticated with \texttt{Authorization: Bearer} and the \texttt{access\_token}
+cookie:
+
+\begin{itemize}
+  \item \textbf{Read:} \texttt{GET /api/program\_registration?queryId=GET\_ALL} --- lists
+        registration records.
+  \item \textbf{Register:} \texttt{POST /api/program\_registration} with multipart field
+        \texttt{resource} = Base64(JSON \texttt{\{program\_id, student\_id\}}); no \texttt{action}.
+  \item \textbf{Drop:} \texttt{POST /api/program\_registration} with \texttt{resource} =
+        Base64(JSON \texttt{\{id\}}) and \texttt{action=DELETE}.
+\end{itemize}
+
+\noindent\textbf{Observed result.} A registration attempt with a valid \texttt{student} token
+returned \texttt{errCode -1, "Registration period has ended for this course."} The server
+therefore enforces a registration window on the write path. This is a \emph{positive} control,
+not a defect. Register and Drop change state, so they were not repeated or automated; the
+automation stays read-only for VALP, as in the rest of the suite.
+
+\noindent\textbf{Open hypothesis (untested).} The Drop operation accepts a client-supplied
+registration \texttt{id}. Whether the server checks that this registration belongs to the caller
+is unverified. Given Findings V1 and V2, it should be tested with two authorized accounts on a
+non-production record. \textbf{Configuration observation:} when runtime configuration is absent,
+the production bundle falls back to \texttt{http://localhost:8082/api}. This is not exploitable
+on the deployed site, but the client should fail closed rather than fall back to a local address.
+
+%==================================================================
 \section{FoodComm Portal --- Finding}
 \subsection{Finding F1 --- Out-of-range rating accepted and persisted \sev{(High)}}
 \noindent\textit{Technique: value-level bypass testing.}\\[2pt]
@@ -397,6 +430,41 @@ for CI if desired.
 The complete console scripts used for V1 and V2 are in \texttt{scripts\_used.txt}
 (Script A = certificate retrieval, Script B = record modification). All Bearer tokens, cookies,
 and real identifiers are redacted in this report and were handled only locally.
+
+\section{Program registration request templates (tokens redacted)}
+These templates reproduce the observed request formats. Only the Read template was used to
+inspect the endpoint; Register and Drop are documented for completeness and were not repeated.
+
+\begin{lstlisting}[caption={Read registrations (GET\_ALL)}]
+export TOKEN="<redacted>"
+
+curl -X GET "https://valpapi.iiitb.net/api/program_registration?queryId=GET_ALL" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Cache-Control: no-cache" \
+  -H "Origin: https://valp.iiitb.net" \
+  -b "access_token=$TOKEN"
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Register for a program (POST, state-changing; not repeated)}]
+export RES="<base64 of {\"program_id\":\"<program-id>\",\"student_id\":\"<student-id>\"}>"
+
+curl -X POST "https://valpapi.iiitb.net/api/program_registration" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Origin: https://valp.iiitb.net" \
+  -b "access_token=$TOKEN" \
+  -F "resource=$RES"
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Drop a registration (POST, action=DELETE; not repeated)}]
+DROP_RES=$(printf '{"id":"<REGISTRATION_ID>"}' | base64 | tr -d '\n')
+
+curl -X POST "https://valpapi.iiitb.net/api/program_registration" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Origin: https://valp.iiitb.net" \
+  -b "access_token=$TOKEN" \
+  -F "resource=$DROP_RES" \
+  -F "action=DELETE"
+\end{lstlisting}
 
 \section{Evidence index}
 \begin{itemize}[nosep]
